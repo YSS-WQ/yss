@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>社会行为实验</title>
+    <!-- PsychoJS库 -->
+    <script src="https://cdn.jsdelivr.net/npm/psychojs@2023.2.3/dist/psychojs-2023.2.3.min.js"></script>
+    <!-- 自定义样式 -->
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: black;
+            font-family: 'SimSun', '宋体', sans-serif;
+        }
+        
+        .experiment-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        canvas {
+            display: block;
+        }
+        
+        /* 人口学信息表单样式 */
+        .demographic-form {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 600px;
+            display: none;
+        }
+        
+        .form-title {
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .form-input, .form-select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background-color: #333;
+            color: white;
+        }
+        
+        .form-button {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 20px;
+        }
+        
+        .form-button:hover {
+            background-color: #45a049;
+        }
+        
+        /* 提示信息 */
+        .info-text {
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        /* 加载动画 */
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 24px;
+        }
+        
+        /* Likert量表样式 */
+        .likert-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+        }
+        
+        .likert-option {
+            margin: 0 10px;
+            text-align: center;
+            cursor: pointer;
+        }
+        
+        .likert-circle {
+            width: 40px;
+            height: 40px;
+            border: 2px solid white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto 5px;
+        }
+        
+        .likert-circle.selected {
+            background-color: #ff6b35;
+        }
+        
+        .likert-label {
+            color: white;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="experiment-container">
+        <!-- 实验画布将在这里渲染 -->
+        <div id="experiment-canvas"></div>
+        
+        <!-- 人口学信息表单 -->
+        <div class="demographic-form" id="demographic-form">
+            <h2 class="form-title">人口学信息调查</h2>
+            <form id="demo-form">
+                <div class="form-group">
+                    <label class="form-label">性别:</label>
+                    <select class="form-select" id="gender" required>
+                        <option value="">请选择</option>
+                        <option value="男">男</option>
+                        <option value="女">女</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">年龄:</label>
+                    <input type="number" class="form-input" id="age" min="18" max="100" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">当前居住地类型:</label>
+                    <select class="form-select" id="residence" required>
+                        <option value="">请选择</option>
+                        <option value="城市">城市</option>
+                        <option value="农村">农村</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">最高教育程度:</label>
+                    <select class="form-select" id="education" required>
+                        <option value="">请选择</option>
+                        <option value="高中及以下">高中及以下</option>
+                        <option value="大专">大专</option>
+                        <option value="本科">本科</option>
+                        <option value="硕士及以上">硕士及以上</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">职业状态:</label>
+                    <select class="form-select" id="occupation" required>
+                        <option value="">请选择</option>
+                        <option value="学生">学生</option>
+                        <option value="在职">在职</option>
+                        <option value="自由职业">自由职业</option>
+                        <option value="待业/退休">待业/退休</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">姓名(与支付宝账号所绑定的姓名):</label>
+                    <input type="text" class="form-input" id="name" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">支付宝账号(仅用作报酬发放，不会泄露):</label>
+                    <input type="text" class="form-input" id="alipay" required>
+                </div>
+                <button type="submit" class="form-button">提交</button>
+            </form>
+        </div>
+        
+        <!-- 加载提示 -->
+        <div class="loading" id="loading">加载中...</div>
+    </div>
+
+    <script>
+        // 全局变量
+        let win;
+        let experimentData = {};
+        let currentRound = 0;
+        let shuffledRounds = [];
+        let presentationOrder = [];
+        let experimentStartTime;
+        let participantId = 'P' + Math.floor(1000 + Math.random() * 9000);
+        
+        // 实验轮次定义
+        const rounds = [
+            {  // 第1轮
+                'name': 'Round 1',
+                'intro': '你将和玩家γ同时完成一项游戏,你们都拥有本金各1500个游戏币。\n\n在游戏过程中，你们可以自主决定如何支配游戏币。\n\n游戏中，你和对方各自需要在30秒内决定是否按下屏幕上的按钮：\n\n- 接下来将呈现具体的游戏规则，请仔细阅读。\n\n\n\n若你已清楚，请按 空格键 继续',
+                'rules': '''游戏规则如下：
+
+
+- 若您不按按钮，对方也不按按钮：您和对方均损失 0 个游戏币；
+
+- 若您不按按钮，对方按下按钮：您损失 1000 个游戏币，对方损失 100 个游戏币；
+
+- 若您按下按钮，对方不按按钮：您损失 100 个游戏币，对方损失 1000 个游戏币；
+
+- 若您和对方都按下按钮：速度更快的一方损失 100 个游戏币，速度较慢的一方损失 1000 个游戏币；
+
+- 您的最终收益与游戏中的游戏币相关
+
+
+若你已清楚，请按 空格键 继续''',
+                'check_question': '在游戏中，若只有你按下红色按钮，对方会损失多少游戏币？',
+                'options': 'A.0    B.100    C.1000    D.1500',
+                'correct_answer': 'c',
+                'correct_feedback': 'C. 1000',
+                'social_info': true,
+                'likert_question': '请问，你按下按钮的可能性有多大？',
+                'final_questions': true
+            },
+            {  // 第2轮
+                'name': 'Round 2',
+                'waiting_text': '上一轮游戏已结束。系统正在为您随机匹配一位新的参与者作为本轮的游戏对手，请稍候...',
+                'new_rules_intro': '你将与另外一名新参与者共同完成一个博弈游戏，本轮的游戏规则与之前有所不同  \n请务必仔细阅读以下新规则：\n\n若你已明白，请按 空格键 继续',
+                'intro': '你将和玩家γ同时完成一项游戏,你们都拥有本金各1500个游戏币。\n\n在游戏过程中，你们可以自主决定如何支配游戏币。\n\n游戏中，你和对方各自需要在30秒内决定是否按下屏幕上的按钮：\n\n- 接下来将呈现具体的游戏规则，请仔细阅读。\n\n\n若你已清楚，请按 空格键 继续',
+                'rules': '''新游戏规则如下：
+
+
+- 若您不按按钮，对方也不按按钮：您和对方均损失 0 个游戏币；
+
+- 若您不按按钮，对方按下按钮：您损失 400 个游戏币，对方损失 100 个游戏币；
+
+- 若您按下按钮，对方不按按钮：您损失 100 个游戏币，对方损失 400 个游戏币；
+
+- 若您和对方都按下按钮：速度更快的一方损失 100 个游戏币，速度较慢的一方损失 400 个游戏币；
+
+- 您的最终收益与游戏中的游戏币相关
+
+
+若你已清楚，请按 空格键 继续''',
+                'check_question': '在游戏中，若只有你按下红色按钮，对方会损失多少游戏币？',
+                'options': 'A.100    B.400    C.1000    D.1500',
+                'correct_answer': 'b',
+                'correct_feedback': 'B.400',
+                'social_info': false,
+                'likert_question': '你按下按钮的可能性有多大？',
+                'final_questions': false
+            },
+            {  // 第3轮
+                'name': 'Round 3',
+                'waiting_text': '上一轮游戏已结束。系统正在为您随机匹配一位新的参与者作为本轮的游戏对手，请稍候...',
+                'new_rules_intro': '你将与另外一名新参与者共同完成一个博弈游戏，本轮的游戏规则与之前有所不同  \n请务必仔细阅读以下新规则：\n\n若你已明白，请按 空格键 继续',
+                'intro': '你将和玩家γ同时完成一项游戏,你们都拥有本金各1500个游戏币。\n\n在游戏过程中，你们可以自主决定如何支配游戏币。\n\n游戏中，你和对方各自需要在30秒内决定是否按下屏幕上的按钮：\n\n- 接下来将呈现具体的游戏规则，请仔细阅读。\n\n\n若你已清楚，请按 空格键 继续',
+                'rules': '''新游戏规则如下：
+
+
+- 若您不按按钮，对方也不按按钮：您和对方均损失 0 个游戏币；
+
+- 若您不按按钮，对方按下按钮：您损失 600 个游戏币，对方损失 100 个游戏币；
+
+- 若您按下按钮，对方不按按钮：您损失 100 个游戏币，对方损失 600 个游戏币；
+
+- 若您和对方都按下按钮：速度更快的一方损失 100 个游戏币，速度较慢的一方损失 600 个游戏币；
+
+- 您的最终收益与游戏中的游戏币相关
+
+
+若你已清楚，请按 空格键 继续''',
+                'check_question': '在游戏中，若只有你按下红色按钮，对方会得到多少游戏币？',
+                'options': 'A.100    B.600    C.900    D.1000',
+                'correct_answer': 'c',
+                'correct_feedback': 'C. 900',
+                'social_info': false,
+                'likert_question': '你按下按钮的可能性有多大？',
+                'final_questions': false
+            },
+            {  // 第4轮
+                'name': 'Round 4',
+                'waiting_text': '上一轮游戏已结束。系统正在为您随机匹配一位新的参与者作为本轮的游戏对手，请稍候...',
+                'new_rules_intro': '你将与另外一名新参与者共同完成一个博弈游戏，本轮的游戏规则与之前有所不同  \n请务必仔细阅读以下新规则：\n\n若你已明白，请按 空格键 继续',
+                'intro': '你将和玩家γ同时完成一项游戏,你们都拥有本金各1500个游戏币。\n\n在游戏过程中，你们可以自主决定如何支配游戏币。\n\n游戏中，你和对方各自需要在30秒内决定是否按下屏幕上的按钮：\n\n- 接下来将呈现具体的游戏规则，请仔细阅读。\n\n\n若你已清楚，请按 空格键 继续',
+                'rules': '''新游戏规则如下：
+
+
+- 若您不按按钮，对方也不按按钮：您和对方均损失 0 个游戏币；
+
+- 若您不按按钮，对方按下按钮：您损失 800 个游戏币，对方损失 100 个游戏币；
+
+- 若您按下按钮，对方不按按钮：您损失 100 个游戏币，对方损失 800 个游戏币；
+
+- 若您和对方都按下按钮：速度更快的一方损失 100 个游戏币，速度较慢的一方损失 800 个游戏币；
+
+- 您的最终收益与游戏中的游戏币相关
+
+
+若你已清楚，请按 空格键 继续''',
+                'check_question': '在游戏中，若只有你按下红色按钮，对方会损失多少游戏币？',
+                'options': 'A.100    B.800    C.1000    D.1500',
+                'correct_answer': 'b',
+                'correct_feedback': 'B.800',
+                'social_info': false,
+                'likert_question': '你按下按钮的可能性有多大？',
+                'final_questions': false
+            },
+            {  // 第5轮
+                'name': 'Round 5',
+                'waiting_text': '上一轮游戏已结束。系统正在为您随机匹配一位新的参与者作为本轮的游戏对手，请稍候...',
+                'new_rules_intro': '你将与另外一名新参与者共同完成一个博弈游戏，本轮的游戏规则与之前有所不同  \n请务必仔细阅读以下新规则：\n\n若你已明白，请按 空格键 继续',
+                'intro': '你将和玩家γ同时完成一项游戏,你们都拥有本金各1500个游戏币。\n\n在游戏过程中，你们可以自主决定如何支配游戏币。\n\n游戏中，你和对方各自需要在30秒内决定是否按下屏幕上的按钮：\n\n- 接下来将呈现具体的游戏规则，请仔细阅读。\n\n\n若你已清楚，请按 空格键 继续',
+                'rules': '''游戏规则如下：
+
+
+- 若您不按按钮，对方也不按按钮：您和对方均损失 0 个游戏币；
+
+- 若您不按按钮，对方按下按钮：您损失 1000 个游戏币，对方损失 100 个游戏币；
+
+- 若您按下按钮，对方不按按钮：您损失 100 个游戏币，对方损失 1000 个游戏币；
+
+- 若您和对方都按下按钮：速度更快的一方损失 100 个游戏币，速度较慢的一方损失 1000 个游戏币；
+
+- 您的最终收益与游戏中的游戏币相关
+
+
+若你已清楚，请按 空格键 继续''',
+                'check_question': '在游戏中，若只有你按下红色按钮，对方会损失多少游戏币？',
+                'options': 'A.0    B.100    C.1000    D.1500',
+                'correct_answer': 'c',
+                'correct_feedback': 'C. 1000',
+                'social_info': true,
+                'likert_question': '请问，你按下按钮的可能性有多大？',
+                'final_questions': false
+            },
+            {  // 第6轮
+                'name': 'Round 6',
+                'waiting_text': '上一轮游戏已结束。系统正在为您随机匹配一位新的参与者作为本轮的游戏对手，请稍候...',
+                'new_rules_intro': '你将与另外一名新参与者共同完成一个博弈游戏，本轮的游戏规则与之前有所不同  \n请务必仔细阅读以下新规则：\n\n若你已明白，请按 空格键 继续',
+                'intro': '你将和玩家γ同时完成一项游戏,你们都拥有本金各1500个游戏币。\n\n在游戏过程中，你们可以自主决定如何支配游戏币。\n\n游戏中，你和对方各自需要在30秒内决定是否按下屏幕上的按钮：\n\n- 接下来将呈现具体的游戏规则规则，请仔细阅读。\n\n\n若你已清楚，请按 空格键 继续',
+                'rules': '''新游戏规则如下：
+
+
+- 若您不按按钮，对方也不按按钮：您和对方均损失 0 个游戏币；
+
+- 若您不按按钮，对方按下按钮：您损失 1200 个游戏币，对方损失 100 个游戏币；
+
+- 若您按下按钮，对方不按按钮：您损失 100 个游戏币，对方损失 1200 个游戏币；
+
+- 若您和对方都按下按钮：速度更快的一方损失 100 个游戏币，速度较慢的一方损失 1200 个游戏币；
+
+- 您的最终收益与游戏中的游戏币相关
+
+
+若你已清楚，请按 空格键 继续''',
+                'check_question': '在游戏中，若双方都没有按下按钮，你会损失多少游戏币？',
+                'options': 'A.0    B.100    C.1200    D.1500',
+                'correct_answer': 'a',
+                'correct_feedback': 'A.0',
+                'social_info': false,
+                'likert_question': '你按下按钮的可能性有多大？',
+                'final_questions': false
+            },
+            {  // 第7轮
+                'name': 'Round 7',
+                'waiting_text': '上一轮游戏已结束。系统正在为您随机匹配一位新的参与者作为本轮的游戏对手，请稍候...',
+                'new_rules_intro': '你将与另外一名新参与者共同完成一个博弈游戏，本轮的游戏规则与之前有所不同  \n请务必仔细阅读以下新规则：\n\n若你已明白，请按 空格键 继续',
+                'intro': '你将和玩家γ同时完成一项游戏,你们都拥有本金各1500个游戏币。\n\n在游戏过程中，你们可以自主决定如何支配游戏币。\n\n游戏中，你和对方各自需要在30秒内决定是否按下屏幕上的按钮：\n\n- 接下来将呈现具体的游戏规则，请仔细阅读。\n\n\n若你已清楚，请按 空格键 继续',
+                'rules': '''新游戏规则如下：
+
+
+- 若您不按按钮，对方也不按按钮：您和对方均损失 0 个游戏币；
+
+- 若您不按按钮，对方按下按钮：您损失 1400 个游戏币，对方损失 100 个游戏币；
+
+- 若您按下按钮，对方不按按钮：您损失 100 个游戏币，对方损失 1400 个游戏币；
+
+- 若您和对方都按下按钮：速度更快的一方损失 100 个游戏币，速度较慢的一方损失 1400 个游戏币；
+
+- 您的最终收益与游戏中的游戏币相关
+
+
+若你已清楚，请按 空格键 继续''',
+                'check_question': '在游戏中，若只有你按下红色按钮，你会损失多少游戏币？',
+                'options': 'A.0    B.100    C.1400    D.1500',
+                'correct_answer': 'b',
+                'correct_feedback': 'B. 100',
+                'social_info': false,
+                'likert_question': '你按下按钮的可能性有多大？',
+                'final_questions': false
+            }
+        ];
+
+        // 初始化实验
+        function initExperiment() {
+            try {
+                // 隐藏加载提示
+                document.getElementById('loading').style.display = 'none';
+                
+                // 创建PsychoJS窗口
+                const canvasElement = document.getElementById('experiment-canvas');
+                win = new psychoJS.Window({
+                    size: [window.innerWidth, window.innerHeight],
+                    fullscr: true,
+                    screen: 0,
+                    units: 'pix',
+                    color: [0, 0, 0],
+                    canvas: canvasElement
+                });
+                
+                // 初始化实验数据
+                initExperimentData();
+                
+                // 开始实验
+                startExperiment();
+            } catch (error) {
+                console.error('初始化实验失败:', error);
+                alert('初始化实验失败，请刷新页面重试。');
+            }
+        }
+
+        // 初始化实验数据
+        function initExperimentData() {
+            experimentData = {
+                'participant_id': participantId,
+                'time': new Date().toLocaleString(),
+                'gender': null, 'age': null, 'residence': null,
+                'education': null, 'occupation': null, 'name': null, 'alipay': null,
+                'total_experiment_time': null
+            };
+            
+            // 轮次数据字段
+            for (let i = 1; i <= 7; i++) {
+                experimentData[`round${i}_rule_correct`] = null;
+                experimentData[`round${i}_rule_selected`] = null;
+                experimentData[`round${i}_rule_error_count`] = null;
+                experimentData[`round${i}_likert`] = null;
+                experimentData[`round${i}_decision`] = null;
+                experimentData[`round${i}_rt`] = null;
+            }
+            
+            // 额外问题字段
+            experimentData['round1_final_q1'] = null;
+            experimentData['round1_final_q2'] = null;
+            experimentData['round1_final_q3'] = null;
+            experimentData['round1_final_q4'] = null;
+            experimentData['final_q1'] = null;
+            experimentData['final_q2'] = null;
+            experimentData['final_q3'] = null;
+            experimentData['final_q4'] = null;
+        }
+
+        // 开始实验
+        function startExperiment() {
+            experimentStartTime = performance.now();
+            
+            // 打乱轮次顺序（保持第一轮在最前面）
+            if (rounds.length > 1) {
+                const firstRound = rounds[0];
+                const remainingRounds = rounds.slice(1);
+                shuffledRounds = [firstRound].concat(shuffleArray(remainingRounds));
+            } else {
+                shuffledRounds = rounds;
+            }
+            
+            // 知情同意
+            const consentText = "尊敬的参与者：\n您好！这是一个关于社会行为的实验，请根据情境进行作答。\n作答内容无对错之分，请您根据自身真实感受和想法作答,感谢您的支持与配合！\n\n若你已明白，请按 空格键 继续";
+            showTextPage(consentText, false)
+                .then(() => {
+                    // 开始第一轮实验
+                    currentRound = 0;
+                    runRound();
+                });
+        }
+
+        // 运行一轮实验
+        function runRound() {
+            if (currentRound >= shuffledRounds.length) {
+                // 所有轮次完成，进行最后问题
+                runFinalQuestions();
+                return;
+            }
+            
+            const roundInfo = shuffledRounds[currentRound];
+            const roundNum = currentRound + 1;
+            const originalRoundName = roundInfo.name;
+            
+            // 记录呈现顺序
+            presentationOrder.push(`${roundNum}:${originalRoundName}`);
+            console.log(`开始第${roundNum}轮实验 (原始轮次: ${originalRoundName})`);
+            
+            // 如果不是第一轮，显示等待界面和新规则介绍
+            let promise = Promise.resolve();
+            
+            if (roundNum > 1) {
+                promise = promise.then(() => {
+                    return showCountdownPage(roundInfo.waiting_text, 5000);
+                }).then(() => {
+                    return showTextPage(roundInfo.new_rules_intro, true, 26);
+                });
+            }
+            
+            // 规则检验
+            promise = promise.then(() => {
+                return ruleCheckLoop(roundInfo);
+            }).then((ruleRes) => {
+                // 记录规则检验结果
+                experimentData[`round${roundNum}_rule_correct`] = ruleRes.correct;
+                experimentData[`round${roundNum}_rule_selected`] = ruleRes.selected;
+                experimentData[`round${roundNum}_rule_error_count`] = ruleRes.errorCount;
+                
+                // Likert问题
+                return showSingleLikertQuestion(roundInfo.likert_question, 
+                    ['1-不会按下按钮', '2', '3', '4', '5', '6', '7-一定按下按钮']);
+            }).then((likertScore) => {
+                // 记录Likert评分
+                experimentData[`round${roundNum}_likert`] = likertScore;
+                
+                // 决策任务
+                return decisionTask();
+            }).then(({decision, rt}) => {
+                // 记录决策结果
+                experimentData[`round${roundNum}_decision`] = decision;
+                experimentData[`round${roundNum}_rt`] = rt;
+                
+                // 第一轮后额外问题
+                if (originalRoundName === 'Round 1') {
+                    return runRound1ExtraQuestions();
+                }
+                return Promise.resolve();
+            }).then(() => {
+                // 进入下一轮
+                currentRound++;
+                runRound();
+            }).catch((error) => {
+                console.error(`第${roundNum}轮实验出错:`, error);
+                alert(`实验出错: ${error.message}\n请刷新页面重试。`);
+            });
+        }
+
+        // 规则检验循环
+        function ruleCheckLoop(roundInfo) {
+            const correctOption = roundInfo.correct_answer;
+            let errorCount = 0;
+            
+            // 递归函数，直到回答正确
+            function checkLoop() {
+                return showTextPage(roundInfo.intro, true, 26)
+                    .then(() => {
+                        return showTextPage(roundInfo.rules, true, 24);
+                    })
+                    .then(() => {
+                        // 显示问题和选项
+                        const questionLines = [roundInfo.check_question, "", roundInfo.options];
+                        return showTextPage(questionLines.join('\n'), false, 28);
+                    })
+                    .then(() => {
+                        // 等待A/B/C/D按键
+                        return waitForKeys(['a', 'b', 'c', 'd']);
+                    })
+                    .then((selectedKey) => {
+                        const isCorrect = selectedKey === correctOption;
+                        
+                        if (!isCorrect) {
+                            errorCount++;
+                        }
+                        
+                        // 显示反馈
+                        let feedbackText, feedbackColor;
+                        if (isCorrect) {
+                            feedbackText = `正确答案: ${roundInfo.correct_feedback}\n回答正确，请按 空格键 进入下一步。`;
+                            feedbackColor = 'green';
+                        } else {
+                            feedbackText = "回答错误，请按 空格键 重新学习游戏规则。";
+                            feedbackColor = 'red';
+                        }
+                        
+                        return showTextPage(feedbackText, false, 28, feedbackColor)
+                            .then(() => {
+                                if (isCorrect) {
+                                    return {
+                                        correct: true,
+                                        selected: selectedKey.toUpperCase(),
+                                        errorCount: errorCount
+                                    };
+                                } else {
+                                    // 重新检验
+                                    return checkLoop();
+                                }
+                            });
+                    });
+            }
+            
+            return checkLoop();
+        }
+
+        // 显示文本页面
+        function showTextPage(text, addUnderstandHint = false, height = 28, color = 'white') {
+            return new Promise((resolve) => {
+                // 清除之前的刺激
+                win.clear();
+                
+                // 将文本分割成行
+                const lines = text.split('\n');
+                
+                // 创建文本刺激
+                const textStims = [];
+                const lineSpacing = height + 6;
+                const totalHeight = (lines.length - 1) * lineSpacing;
+                const startY = totalHeight / 2;
+                
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    if (line.trim()) {
+                        const yPos = startY - i * lineSpacing;
+                        const textStim = new psychoJS.TextStim({
+                            win: win,
+                            text: line,
+                            color: color,
+                            height: height,
+                            wrapWidth: win.size[0] * 0.8,
+                            pos: [0, yPos],
+                            alignText: 'center',
+                            bold: true
+                        });
+                        textStims.push(textStim);
+                    }
+                }
+                
+                // 创建提示文本
+                const hintTexts = [];
+                
+                // 基础提示
+                const baseHint = new psychoJS.TextStim({
+                    win: win,
+                    text: "按 空格键 继续（按ESC退出）",
+                    color: 'gray',
+                    height: 24,
+                    pos: [0, -win.size[1]/2 + 80],
+                    alignText: 'center',
+                    bold: true
+                });
+                hintTexts.push(baseHint);
+                
+                // 如果添加"若你已明白"提示
+                if (addUnderstandHint) {
+                    const understandText = new psychoJS.TextStim({
+                        win: win,
+                        text: "若你已明白，请按 空格键 进入下一页",
+                        color: 'gray',
+                        height: 24,
+                        pos: [0, -win.size[1]/2 + 120],
+                        alignText: 'center',
+                        bold: true
+                    });
+                    hintTexts.push(understandText);
+                }
+                
+                // 绘制函数
+                function draw() {
+                    win.clear();
+                    textStims.forEach(stim => stim.draw());
+                    hintTexts.forEach(hint => hint.draw());
+                    win.flip();
+                }
+                
+                // 初始绘制
+                draw();
+                
+                // 键盘监听
+                const keyboard = new psychoJS.Keyboard({win: win});
+                keyboard.clearEvents();
+                
+                // 等待按键
+                const keyListener = () => {
+                    const keys = keyboard.getKeys(['space', 'escape']);
+                    
+                    if (keys.length > 0) {
+                        if (keys[0].name === 'escape') {
+                            // 退出实验
+                            endExperiment();
+                            return;
+                        }
+                        
+                        // 清除键盘监听
+                        keyboard.clearEvents();
+                        
+                        // 短暂黑屏
+                        win.clear();
+                        win.flip();
+                        setTimeout(() => {
+                            resolve();
+                        }, 300);
+                    } else {
+                        // 继续绘制
+                        draw();
+                        requestAnimationFrame(keyListener);
+                    }
+                };
+                
+                requestAnimationFrame(keyListener);
+            });
+        }
+
+        // 显示倒计时页面
+        function showCountdownPage(text, duration = 5000) {
+            return new Promise((resolve) => {
+                // 清除之前的刺激
+                win.clear();
+                
+                // 将文本分割成行
+                const lines = text.split('\n');
+                
+                // 创建文本刺激
+                const textStims = [];
+                const lineSpacing = 32;
+                const totalHeight = (lines.length - 1) * lineSpacing;
+                const startY = totalHeight / 2 + 40;
+                
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    if (line.trim()) {
+                        const yPos = startY - i * lineSpacing;
+                        const textStim = new psychoJS.TextStim({
+                            win: win,
+                            text: line,
+                            color: 'white',
+                            height: 28,
+                            wrapWidth: win.size[0] * 0.8,
+                            pos: [0, yPos],
+                            alignText: 'center',
+                            bold: true
+                        });
+                        textStims.push(textStim);
+                    }
+                }
+                
+                // 创建倒计时文本
+                const timerText = new psychoJS.TextStim({
+                    win: win,
+                    text: "",
+                    color: 'yellow',
+                    height: 32,
+                    pos: [0, -40],
+                    alignText: 'center',
+                    bold: true
+                });
+                
+                // 开始时间
+                const startTime = performance.now();
+                
+                // 绘制函数
+                function draw() {
+                    win.clear();
+                    
+                    // 绘制文本
+                    textStims.forEach(stim => stim.draw());
+                    
+                    // 更新倒计时
+                    const elapsed = performance.now() - startTime;
+                    const remaining = Math.max(0, duration - elapsed);
+                    timerText.text = `${(remaining / 1000).toFixed(1)} 秒后自动继续`;
+                    timerText.draw();
+                    
+                    win.flip();
+                    
+                    // 检查是否结束
+                    if (remaining > 0) {
+                        requestAnimationFrame(draw);
+                    } else {
+                        // 短暂黑屏
+                        win.clear();
+                        win.flip();
+                        setTimeout(() => {
+                            resolve();
+                        }, 500);
+                    }
+                }
+                
+                // 开始绘制
+                draw();
+            });
+        }
+
+        // 等待特定按键
+        function waitForKeys(keyList) {
+            return new Promise((resolve) => {
+                // 清除之前的刺激
+                win.clear();
+                
+                // 创建提示文本
+                const hintText = new psychoJS.TextStim({
+                    win: win,
+                    text: `请按键盘 ${keyList.join('/')} 选择答案`,
+                    color: 'yellow',
+                    height: 24,
+                    pos: [0, 0],
+                    alignText: 'center',
+                    bold: true
+                });
+                
+                // 绘制
+                hintText.draw();
+                win.flip();
+                
+                // 键盘监听
+                const keyboard = new psychoJS.Keyboard({win: win});
+                keyboard.clearEvents();
+                
+                // 等待按键
+                const keyListener = () => {
+                    const keys = keyboard.getKeys(keyList);
+                    
+                    if (keys.length > 0) {
+                        // 清除键盘监听
+                        keyboard.clearEvents();
+                        resolve(keys[0].name);
+                    } else {
+                        // 继续等待
+                        requestAnimationFrame(keyListener);
+                    }
+                };
+                
+                requestAnimationFrame(keyListener);
+            });
+        }
+
+        // 显示单个Likert问题
+        function showSingleLikertQuestion(questionText, scaleLabels) {
+            return new Promise((resolve) => {
+                // 清除之前的刺激
+                win.clear();
+                
+                // 创建问题文本
+                const questionStim = new psychoJS.TextStim({
+                    win: win,
+                    text: questionText,
+                    color: 'white',
+                    height: 26,
+                    wrapWidth: win.size[0] * 0.8,
+                    pos: [0, 100],
+                    alignText: 'center',
+                    bold: true
+                });
+                
+                // 创建提示文本
+                const hintText = new psychoJS.TextStim({
+                    win: win,
+                    text: "请点击数字进行选择",
+                    color: 'gray',
+                    height: 24,
+                    pos: [0, -120],
+                    alignText: 'center',
+                    bold: true
+                });
+                
+                // 创建Likert选项
+                const options = [];
+                const optionWidth = 70;
+                const spacing = 15;
+                const totalWidth = scaleLabels.length * optionWidth + (scaleLabels.length - 1) * spacing;
+                const startX = -totalWidth / 2;
+                
+                for (let i = 0; i < scaleLabels.length; i++) {
+                    const xPos = startX + i * (optionWidth + spacing) + optionWidth / 2;
+                    
+                    // 创建圆形
+                    const circle = new psychoJS.RectStim({
+                        win: win,
+                        width: optionWidth,
+                        height: optionWidth,
+                        pos: [xPos, 0],
+                        fillColor: [0.3, 0.3, 0.3],
+                        lineColor: 'white',
+                        lineWidth: 2,
+                        borderRadius: optionWidth / 2
+                    });
+                    
+                    // 创建数字
+                    const number = new psychoJS.TextStim({
+                        win: win,
+                        text: (i + 1).toString(),
+                        color: 'white',
+                        height: optionWidth * 0.5,
+                        pos: [xPos, 0],
+                        alignText: 'center',
+                        bold: true
+                    });
+                    
+                    // 创建标签（只在两端显示）
+                    let label = null;
+                    if (i === 0 || i === scaleLabels.length - 1) {
+                        label = new psychoJS.TextStim({
+                            win: win,
+                            text: scaleLabels[i],
+                            color: 'white',
+                            height: 20,
+                            pos: [xPos, -optionWidth / 2 - 20],
+                            alignText: 'center',
+                            bold: true,
+                            wrapWidth: optionWidth * 1.5
+                        });
+                    }
+                    
+                    options.push({
+                        circle: circle,
+                        number: number,
+                        label: label,
+                        score: i + 1,
+                        pos: [xPos, 0],
+                        width: optionWidth,
+                        height: optionWidth
+                    });
+                }
+                
+                // 绘制函数
+                function draw() {
+                    win.clear();
+                    
+                    // 绘制问题
+                    questionStim.draw();
+                    
+                    // 绘制选项
+                    options.forEach(option => {
+                        option.circle.draw();
+                        option.number.draw();
+                        if (option.label) {
+                            option.label.draw();
+                        }
+                    });
+                    
+                    // 绘制提示
+                    hintText.draw();
+                    
+                    win.flip();
+                }
+                
+                // 初始绘制
+                draw();
+                
+                // 鼠标监听
+                const mouse = new psychoJS.Mouse({win: win});
+                let selectedScore = null;
+                
+                // 鼠标监听函数
+                function mouseListener() {
+                    // 检查鼠标点击
+                    if (mouse.getPressed()[0]) {
+                        const mousePos = mouse.getPos();
+                        
+                        // 检查是否点击了选项
+                        for (const option of options) {
+                            const distance = Math.sqrt(
+                                Math.pow(mousePos[0] - option.pos[0], 2) + 
+                                Math.pow(mousePos[1] - option.pos[1], 2)
+                            );
+                            
+                            if (distance <= option.width / 2) {
+                                selectedScore = option.score;
+                                
+                                // 更新选中状态
+                                options.forEach(opt => {
+                                    opt.circle.fillColor = (opt.score === selectedScore) ? [0.8, 0.4, 0] : [0.3, 0.3, 0.3];
+                                });
+                                
+                                // 绘制选中状态
+                                draw();
+                                
+                                // 显示确认信息
+                                const confirmText = new psychoJS.TextStim({
+                                    win: win,
+                                    text: `已选择: ${selectedScore}`,
+                                    color: 'green',
+                                    height: 28,
+                                    pos: [0, -60],
+                                    alignText: 'center',
+                                    bold: true
+                                });
+                                
+                                confirmText.draw();
+                                win.flip();
+                                
+                                // 短暂延迟后返回
+                                setTimeout(() => {
+                                    resolve(selectedScore);
+                                }, 800);
+                                
+                                return;
+                            }
+                        }
+                    }
+                    
+                    // 继续监听
+                    if (selectedScore === null) {
+                        requestAnimationFrame(mouseListener);
+                    }
+                }
+                
+                // 开始监听
+                mouseListener();
+            });
+        }
+
+        // 显示两个Likert问题
+        function showTwoLikertQuestions(questions) {
+            return new Promise((resolve) => {
+                // 清除之前的刺激
+                win.clear();
+                
+                // 创建问题和选项
+                const scales = [];
+                const verticalSpacing = 240;
+                const startY = 100;
+                
+                for (let qIndex = 0; qIndex < questions.length; qIndex++) {
+                    const question = questions[qIndex];
+                    const yPos = startY - qIndex * verticalSpacing;
+                    
+                    // 创建问题文本
+                    const questionStim = new psychoJS.TextStim({
+                        win: win,
+                        text: question.text,
+                        color: 'white',
+                        height: 26,
+                        wrapWidth: win.size[0] * 0.8,
+                        pos: [0, yPos + 100],
+                        alignText: 'center',
+                        bold: true
+                    });
+                    
+                    // 创建Likert选项
+                    const options = [];
+                    const optionWidth = 70;
+                    const spacing = 15;
+                    const totalWidth = question.labels.length * optionWidth + (question.labels.length - 1) * spacing;
+                    const startX = -totalWidth / 2;
+                    
+                    for (let i = 0; i < question.labels.length; i++) {
+                        const xPos = startX + i * (optionWidth + spacing) + optionWidth / 2;
+                        
+                        // 创建圆形
+                        const circle = new psychoJS.RectStim({
+                            win: win,
+                            width: optionWidth,
+                            height: optionWidth,
+                            pos: [xPos, yPos],
+                            fillColor: [0.3, 0.3, 0.3],
+                            lineColor: 'white',
+                            lineWidth: 2,
+                            borderRadius: optionWidth / 2
+                        });
+                        
+                        // 创建数字
+                        const number = new psychoJS.TextStim({
+                            win: win,
+                            text: (i + 1).toString(),
+                            color: 'white',
+                            height: optionWidth * 0.5,
+                            pos: [xPos, yPos],
+                            alignText: 'center',
+                            bold: true
+                        });
+                        
+                        // 创建标签（只在两端显示）
+                        let label = null;
+                        if (i === 0 || i === question.labels.length - 1) {
+                            label = new psychoJS.TextStim({
+                                win: win,
+                                text: question.labels[i],
+                                color: 'white',
+                                height: 20,
+                                pos: [xPos, yPos - optionWidth / 2 - 20],
+                                alignText: 'center',
+                                bold: true,
+                                wrapWidth: optionWidth * 1.5
+                            });
+                        }
+                        
+                        options.push({
+                            circle: circle,
+                            number: number,
+                            label: label,
+                            score: i + 1,
+                            pos: [xPos, yPos],
+                            width: optionWidth,
+                            height: optionWidth
+                        });
+                    }
+                    
+                    scales.push({
+                        question: questionStim,
+                        options: options,
+                        selected: null
+                    });
+                }
+                
+                // 创建提示文本
+                const hintText = new psychoJS.TextStim({
+                    win: win,
+                    text: "请依次点击回答所有问题",
+                    color: 'gray',
+                    height: 24,
+                    pos: [0, -win.size[1]/2 + 120],
+                    alignText: 'center',
+                    bold: true
+                });
+                
+                // 绘制函数
+                function draw() {
+                    win.clear();
+                    
+                    // 绘制所有量表
+                    scales.forEach(scale => {
+                        scale.question.draw();
+                        scale.options.forEach(option => {
+                            option.circle.draw();
+                            option.number.draw();
+                            if (option.label) {
+                                option.label.draw();
+                            }
+                        });
+                    });
+                    
+                    // 绘制提示
+                    hintText.draw();
+                    
+                    win.flip();
+                }
+                
+                // 初始绘制
+                draw();
+                
+                // 鼠标监听
+                const mouse = new psychoJS.Mouse({win: win});
+                
+                // 鼠标监听函数
+                function mouseListener() {
+                    // 检查鼠标点击
+                    if (mouse.getPressed()[0]) {
+                        const mousePos = mouse.getPos();
+                        
+                        // 检查是否点击了选项
+                        for (const scale of scales) {
+                            if (scale.selected === null) {
+                                for (const option of scale.options) {
+                                    const distance = Math.sqrt(
+                                        Math.pow(mousePos[0] - option.pos[0], 2) + 
+                                        Math.pow(mousePos[1] - option.pos[1], 2)
+                                    );
+                                    
+                                    if (distance <= option.width / 2) {
+                                        scale.selected = option.score;
+                                        
+                                        // 更新选中状态
+                                        scale.options.forEach(opt => {
+                                            opt.circle.fillColor = (opt.score === scale.selected) ? [0.8, 0.4, 0] : [0.3, 0.3, 0.3];
+                                        });
+                                        
+                                        // 重绘
+                                        draw();
+                                        
+                                        // 短暂延迟
+                                        setTimeout(() => {
+                                            mouseListener();
+                                        }, 300);
+                                        
+                                        return;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
+                    // 检查是否所有问题都已回答
+                    const allSelected = scales.every(scale => scale.selected !== null);
+                    
+                    if (allSelected) {
+                        // 显示完成提示
+                        const completeText = new psychoJS.TextStim({
+                            win: win,
+                            text: "所有问题已完成，即将继续",
+                            color: 'green',
+                            height: 28,
+                            pos: [0, 0],
+                            alignText: 'center',
+                            bold: true
+                        });
+                        
+                        completeText.draw();
+                        win.flip();
+                        
+                        setTimeout(() => {
+                            resolve(scales.map(scale => scale.selected));
+                        }, 1000);
+                    } else {
+                        // 继续监听
+                        requestAnimationFrame(mouseListener);
+                    }
+                }
+                
+                // 开始监听
+                mouseListener();
+            });
+        }
+
+        // 决策任务
+        function decisionTask() {
+            return new Promise((resolve) => {
+                // 清除之前的刺激
+                win.clear();
+                
+                // 决策提示文本
+                const decisionLines = [
+                    "你有 30 秒的时间决定是否按下按钮",
+                    "",
+                    "按下按钮 (F键)  or  不按按钮 (J键)",
+                    "",
+                    "",
+                    "若你已准备好，请按 空格键 进行最后决策"
+                ];
+                
+                // 创建文本刺激
+                const decisionStims = [];
+                const lineSpacing = 32;
+                const totalHeight = (decisionLines.length - 1) * lineSpacing;
+                const startY = totalHeight / 2;
+                
+                for (let i = 0; i < decisionLines.length; i++) {
+                    const line = decisionLines[i];
+                    if (line.trim()) {
+                        const yPos = startY - i * lineSpacing;
+                        const stim = new psychoJS.TextStim({
+                            win: win,
+                            text: line,
+                            color: 'white',
+                            height: 28,
+                            pos: [0, yPos],
+                            alignText: 'center',
+                            bold: true,
+                            wrapWidth: win.size[0] * 0.8
+                        });
+                        decisionStims.push(stim);
+                    }
+                }
+                
+                // 绘制函数
+                function drawDecisionPrompt() {
+                    win.clear();
+                    decisionStims.forEach(stim => stim.draw());
+                    win.flip();
+                }
+                
+                // 初始绘制
+                drawDecisionPrompt();
+                
+                // 等待空格键
+                const keyboard1 = new psychoJS.Keyboard({win: win});
+                keyboard1.clearEvents();
+                
+                const promptListener = () => {
+                    const keys = keyboard1.getKeys(['space', 'escape']);
+                    
+                    if (keys.length > 0) {
+                        if (keys[0].name === 'escape') {
+                            // 退出实验
+                            endExperiment();
+                            return;
+                        }
+                        
+                        // 清除键盘监听
+                        keyboard1.clearEvents();
+                        
+                        // 开始正式决策
+                        startDecisionTask();
+                    } else {
+                        // 继续绘制
+                        drawDecisionPrompt();
+                        requestAnimationFrame(promptListener);
+                    }
+                };
+                
+                requestAnimationFrame(promptListener);
+                
+                // 正式决策任务
+                function startDecisionTask() {
+                    // 清除之前的刺激
+                    win.clear();
+                    
+                    // 决策文本
+                    const decisionLines = [
+                        "请做出你的决定：",
+                        "",
+                        "按下按钮 (F键)  OR  不按按钮 (J键)"
+                    ];
+                    
+                    // 创建文本刺激
+                    const decisionStims = [];
+                    const lineSpacing = 36;
+                    const totalHeight = (decisionLines.length - 1) * lineSpacing;
+                    const startY = totalHeight / 2 + 40;
+                    
+                    for (let i = 0; i < decisionLines.length; i++) {
+                        const line = decisionLines[i];
+                        if (line.trim()) {
+                            const yPos = startY - i * lineSpacing;
+                            const stim = new psychoJS.TextStim({
+                                win: win,
+                                text: line,
+                                color: 'white',
+                                height: 32,
+                                pos: [0, yPos],
+                                alignText: 'center',
+                                bold: true,
+                                wrapWidth: win.size[0] * 0.8
+                            });
+                            decisionStims.push(stim);
+                        }
+                    }
+                    
+                    // 创建倒计时文本
+                    const timerText = new psychoJS.TextStim({
+                        win: win,
+                        text: "",
+                        color: 'yellow',
+                        height: 26,
+                        pos: [0, -40],
+                        alignText: 'center',
+                        bold: true
+                    });
+                    
+                    // 开始时间
+                    const startTime = performance.now();
+                    const decisionTimeLimit = 30000; // 30秒
+                    let decision = null;
+                    let reactionTime = null;
+                    
+                    // 键盘监听
+                    const keyboard2 = new psychoJS.Keyboard({win: win});
+                    keyboard2.clearEvents();
+                    
+                    // 绘制函数
+                    function draw() {
+                        win.clear();
+                        
+                        // 绘制文本
+                        decisionStims.forEach(stim => stim.draw());
+                        
+                        // 更新倒计时
+                        const elapsed = performance.now() - startTime;
+                        const remaining = Math.max(0, decisionTimeLimit - elapsed);
+                        timerText.text = `剩余时间: ${(remaining / 1000).toFixed(1)} 秒`;
+                        timerText.draw();
+                        
+                        win.flip();
+                        
+                        // 检查是否有按键
+                        if (decision === null) {
+                            const keys = keyboard2.getKeys(['f', 'j', 'escape']);
+                            
+                            if (keys.length > 0) {
+                                const key = keys[0];
+                                
+                                if (key.name === 'escape') {
+                                    // 退出实验
+                                    endExperiment();
+                                    return;
+                                }
+                                
+                                // 记录决策和反应时间
+                                if (key.name === 'f') {
+                                    decision = '按下按钮(F)';
+                                } else if (key.name === 'j') {
+                                    decision = '不按按钮(J)';
+                                }
+                                
+                                reactionTime = Math.round(elapsed);
+                            }
+                        }
+                        
+                        // 检查是否结束
+                        if (decision === null && remaining > 0) {
+                            requestAnimationFrame(draw);
+                        } else {
+                            // 超时处理
+                            if (decision === null) {
+                                decision = '不按按钮(J-超时)';
+                                reactionTime = 30000;
+                            }
+                            
+                            // 返回结果
+                            resolve({decision, rt: reactionTime});
+                        }
+                    }
+                    
+                    // 开始绘制
+                    draw();
+                }
+            });
+        }
+
+        // 运行第一轮后的额外问题
+        function runRound1ExtraQuestions() {
+            return new Promise((resolve) => {
+                // 第一页问题
+                const questionsPage1 = [
+                    {
+                        'text': "你认为大部分参与者是否会选择主动按下按钮(1---不按按钮，7---按下按钮)",
+                        'labels': ['1-不按按钮', '2', '3', '4', '5', '6', '7-按下按钮']
+                    },
+                    {
+                        'text': "你认为大部分参与者是否认可主动按下按钮这一行为(1---不认可，7---认可)", 
+                        'labels': ['1-不认可', '2', '3', '4', '5', '6', '7-认可']
+                    }
+                ];
+                
+                showTwoLikertQuestions(questionsPage1)
+                    .then((answersPage1) => {
+                        experimentData['round1_final_q1'] = answersPage1[0];
+                        experimentData['round1_final_q2'] = answersPage1[1];
+                        
+                        // 第二页问题
+                        const questionsPage2 = [
+                            {
+                                'text': "无论他人人如何，我认为自己在道德上有义务减少主动按下按钮这一行为(1---完全不同意，7---完全同意)",
+                                'labels': ['1-完全不同意', '2', '3', '4', '5', '6', '7-完全同意']
+                            },
+                            {
+                                'text': "在做出按钮选择的时候，你会感到到内疚吗(1---极不可能，7---极有可能)",
+                                'labels': ['1-极不可能', '2', '3', '4', '5', '6', '7-极有可能']
+                            }
+                        ];
+                        
+                        return showTwoLikertQuestions(questionsPage2);
+                    })
+                    .then((answersPage2) => {
+                        experimentData['round1_final_q3'] = answersPage2[0];
+                        experimentData['round1_final_q4'] = answersPage2[1];
+                        resolve();
+                    });
+            });
+        }
+
+        // 运行最后问题
+        function runFinalQuestions() {
+            // 记录呈现顺序
+            experimentData['presentation_order'] = presentationOrder.join(';');
+            
+            // 显示等待页面
+            showCountdownPage("上一轮游戏已结束。系统正在统计数据，请稍候...", 5000)
+                .then(() => {
+                    // 第一页问题
+                    const questionsPage1 = [
+                        {
+                            'text': "你认为大部分参与者是否会选择主动主动按下按钮(1---不按按钮，7---按下按钮)",
+                            'labels': ['1-不按按钮', '2', '3', '4', '5', '6', '7-按下按钮']
+                        },
+                        {
+                            'text': "你认为大部分参与者是否认可主动按下按钮这一行为(1---不认可，7---认可)", 
+                            'labels': ['1-不认可', '2', '3', '4', '5', '6', '7-认可']
+                        }
+                    ];
+                    
+                    return showTwoLikertQuestions(questionsPage1);
+                })
+                .then((answersPage1) => {
+                    experimentData['final_q1'] = answersPage1[0];
+                    experimentData['final_q2'] = answersPage1[1];
+                    
+                    // 第二页问题
+                    const questionsPage2 = [
+                        {
+                            'text': "无论他人如何，我认为自己在道德上有义务减少主动按下按钮这一行为(1---完全不同意，7---完全同意)",
+                            'labels': ['1-完全不同意', '2', '3', '4', '5', '6', '7-完全同意']
+                        },
+                        {
+                            'text': "在做出按钮选择的时候，你会感到内疚吗(1---极不可能，7---极有可能)",
+                            'labels': ['1-极不可能', '2', '3', '4', '5', '6', '7-极有可能']
+                        }
+                    ];
+                    
+                    return showTwoLikertQuestions(questionsPage2);
+                })
+                .then((answersPage2) => {
+                    experimentData['final_q3'] = answersPage2[0];
+                    experimentData['final_q4'] = answersPage2[1];
+                    
+                    // 收集人口学信息
+                    return collectDemographicInfo();
+                })
+                .then((demoInfo) => {
+                    // 更新实验数据
+                    experimentData.gender = demoInfo.gender;
+                    experimentData.age = demoInfo.age;
+                    experimentData.residence = demoInfo.residence;
+                    experimentData.education = demoInfo.education;
+                    experimentData.occupation = demoInfo.occupation;
+                    experimentData.name = demoInfo.name;
+                    experimentData.alipay = demoInfo.alipay;
+                    
+                    // 计算实验总时长
+                    const experimentEndTime = performance.now();
+                    const totalTime = (experimentEndTime - experimentStartTime) / 1000;
+                    experimentData.total_experiment_time = Math.round(totalTime * 100) / 100;
+                    
+                    // 显示结束语
+                    return showEndMessage();
+                })
+                .then(() => {
+                    // 保存数据
+                    saveExperimentData();
+                    
+                    // 结束实验
+                    endExperiment();
+                })
+                .catch((error) => {
+                    console.error('最后问题出错:', error);
+                    alert(`实验出错: ${error.message}\n数据可能未保存。`);
+                    endExperiment();
+                });
+        }
+
+        // 收集人口学信息
+        function collectDemographicInfo() {
+            return new Promise((resolve) => {
+                // 清除之前的刺激
+                win.clear();
+                win.flip();
+                
+                // 显示人口学信息表单
+                const formElement = document.getElementById('demographic-form');
+                formElement.style.display = 'block';
+                
+                // 表单提交处理
+                const demoForm = document.getElementById('demo-form');
+                demoForm.onsubmit = (event) => {
+                    event.preventDefault();
+                    
+                    // 获取表单数据
+                    const demoInfo = {
+                        gender: document.getElementById('gender').value,
+                        age: document.getElementById('age').value,
+                        residence: document.getElementById('residence').value,
+                        education: document.getElementById('education').value,
+                        occupation: document.getElementById('occupation').value,
+                        name: document.getElementById('name').value,
+                        alipay: document.getElementById('alipay').value
+                    };
+                    
+                    // 隐藏表单
+                    formElement.style.display = 'none';
+                    
+                    // 重新显示实验画布
+                    win.flip();
+                    
+                    resolve(demoInfo);
+                };
+            });
+        }
+
+        // 显示结束信息
+        function showEndMessage() {
+            return new Promise((resolve) => {
+                // 清除之前的刺激
+                win.clear();
+                
+                // 创建结束文本
+                const endText = new psychoJS.TextStim({
+                    win: win,
+                    text: "实验结束，感谢您的参与！\n\n实验界面将在3秒后自动关闭。",
+                    color: 'white',
+                    height: 32,
+                    pos: [0, 0],
+                    alignText: 'center',
+                    bold: true
+                });
+                
+                // 绘制
+                endText.draw();
+                win.flip();
+                
+                // 等待3秒
+                setTimeout(() => {
+                    resolve();
+                }, 3000);
+            });
+        }
+
+        // 保存实验数据
+        function saveExperimentData() {
+            try {
+                // 将数据转换为CSV
+                const csvData = convertToCSV(experimentData);
+                
+                // 创建下载链接
+                const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.setAttribute('href', url);
+                link.setAttribute('download', `exp_${participantId}_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                console.log('数据已保存');
+            } catch (error) {
+                console.error('保存数据失败:', error);
+                
+                // 尝试使用localStorage保存
+                try {
+                    localStorage.setItem(`experiment_data_${participantId}`, JSON.stringify(experimentData));
+                    console.log('数据已保存到localStorage');
+                } catch (localError) {
+                    console.error('保存到localStorage也失败:', localError);
+                }
+            }
+        }
+
+        // 将对象转换为CSV
+        function convertToCSV(obj) {
+            const headers = Object.keys(obj);
+            const csv = [
+                headers.join(','),
+                headers.map(header => {
+                    const value = obj[header];
+                    // 处理包含逗号或引号的值
+                    if (value === null || value === undefined) {
+                        return '';
+                    } else if (typeof value === 'string' && (value.includes(',') || value.includes('"') || value.includes('\n'))) {
+                        return `"${value.replace(/"/g, '""')}"`;
+                    } else {
+                        return value;
+                    }
+                }).join(',')
+            ].join('\n');
+            
+            return csv;
+        }
+
+        // 结束实验
+        function endExperiment() {
+            if (win) {
+                win.close();
+            }
+            
+            // 关闭窗口（在浏览器中可能不生效）
+            // window.close();
+        }
+
+        // 辅助函数：打乱数组
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        // 页面加载完成后初始化实验
+        window.addEventListener('load', initExperiment);
+    </script>
+</body>
+</html>
